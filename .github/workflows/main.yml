@@ -1,0 +1,37 @@
+name: Build APK
+on:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: noorani_qaida
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        working-directory: .
+        run: unzip -q noorani_qaida.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate platform folders
+        run: |
+          cp pubspec.yaml /tmp/pubspec.yaml
+          cp -r lib /tmp/lib
+          flutter create --project-name noorani_qaida --org et.daru.qaida --platforms=android .
+          cp /tmp/pubspec.yaml pubspec.yaml
+          rm -rf lib && cp -r /tmp/lib lib
+          rm -f test/widget_test.dart
+          sed -i 's/android:label="[^"]*"/android:label="Qaida Noorania"/' android/app/src/main/AndroidManifest.xml
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noorani-qaida-apk
+          path: noorani_qaida/build/app/outputs/flutter-apk/app-release.apk
